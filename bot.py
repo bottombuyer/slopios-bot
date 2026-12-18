@@ -11,11 +11,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Force clean the token (removes any hidden newlines/spaces)
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip().replace("\n", "").replace("\r", "")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip().replace("\n", "").replace("\r", "")
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant").strip()  # safer default
 
 MAX_HISTORY = 6
 
@@ -50,17 +49,20 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         chat_history[user_id].append({"role": "assistant", "content": reply})
         await update.message.reply_text(reply)
     except Exception as e:
-        logger.error(f"Groq error: {e}")
+        logger.error(f"Groq error: {type(e).__name__}: {e}")
         await update.message.reply_text("bro the slop machine is lagging rn 💀 try again")
 
 
 def main():
     if not TOKEN:
-        print("ERROR: TELEGRAM_BOT_TOKEN is missing or empty")
+        print("ERROR: TELEGRAM_BOT_TOKEN is missing")
+        return
+    if not GROQ_API_KEY:
+        print("ERROR: GROQ_API_KEY is missing")
         return
 
     print("Slopios (Groq version) is now feeding...")
-    print(f"Token length: {len(TOKEN)}")  # should be around 46
+    print(f"Using model: {GROQ_MODEL}")
 
     app = Application.builder().token(TOKEN).build()
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
