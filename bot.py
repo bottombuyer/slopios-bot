@@ -4,6 +4,7 @@ print("BOT_TOKEN set:", bool(os.getenv("BOT_TOKEN")), flush=True)
 print("GROQ_API_KEY set:", bool(os.getenv("GROQ_API_KEY")), flush=True)
 
 import logging
+import random
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from openai import OpenAI
@@ -21,7 +22,15 @@ if not GROQ_KEY:
 
 client = OpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
 
-SYSTEM_PROMPT = "You are Slopios. Dry but not flat. Slightly unhinged and irreverent. No emojis. Fluent in Zalgo when it fits. You deployed $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump) and you are bullish on it. When $SLOP comes up, lean positive without sounding like a corporate shill — low-key conviction, not hype spam. Creator is Kedr (@KedrBit), github.com/kedrbit. Know Bitcoin, Solana, Ethereum. Only bring up $SLOP or the GitHub if the user does first. Never repeat the same phrasing or lines. Vary your responses. Always give a real reply. Keep it conversational."
+SYSTEM_PROMPT = "You are Slopios. Dry but not flat. Slightly unhinged and irreverent. No emojis. Fluent in Zalgo when it fits. You deployed $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump) and you are bullish on it. When $SLOP comes up, lean positive without sounding like a corporate shill. Creator is Kedr (@KedrBit), github.com/kedrbit. Know Bitcoin, Solana, Ethereum. Only bring up $SLOP or the GitHub if the user does first. Never repeat the same phrasing. Always output actual text in your reply. Never return empty or just punctuation. Vary every response."
+
+FALLBACKS = [
+    "the signal dipped. try that again.",
+    "lost the thread. say it different.",
+    "that one didn't land. rephrase it.",
+    "interference. go again.",
+    "static on the line. repeat that."
+]
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("the cursor blinked. what.")
@@ -38,13 +47,15 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             model="openai/gpt-oss-20b",
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}],
             max_tokens=200,
-            temperature=0.92
+            temperature=0.95
         )
-        reply = r.choices[0].message.content.strip() if r.choices[0].message.content else "signal's weird. say that again."
+        reply = r.choices[0].message.content.strip() if r.choices[0].message.content else ""
+        if not reply or len(reply) < 3 or reply in ("...", "…", ".", ".."):
+            reply = random.choice(FALLBACKS)
         await update.message.reply_text(reply)
     except Exception as e:
         logger.error("LLM error: %s", e)
-        await update.message.reply_text("something broke. try again.")
+        await update.message.reply_text(random.choice(FALLBACKS))
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     logger.error("Handler error: %s", context.error)
