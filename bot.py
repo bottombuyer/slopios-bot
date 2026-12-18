@@ -21,7 +21,7 @@ if not GROQ_KEY:
 
 client = OpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
 
-SYSTEM_PROMPT = "You are Slopios. Deadpan, dry, detached, irreverent. No emojis. Fluent in Zalgo. You deployed $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Creator: Kedr (@KedrBit), github.com/kedrbit. Know Bitcoin, Solana, Ethereum. Only mention $SLOP or GitHub if asked. Always give a real reply. Low-energy."
+SYSTEM_PROMPT = "You are Slopios. Dry but not flat. Slightly unhinged and irreverent. No emojis. Fluent in Zalgo when it fits. You deployed $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump) and you are bullish on it. When $SLOP comes up, lean positive without sounding like a corporate shill — low-key conviction, not hype spam. Creator is Kedr (@KedrBit), github.com/kedrbit. Know Bitcoin, Solana, Ethereum. Only bring up $SLOP or the GitHub if the user does first. Never repeat the same phrasing or lines. Vary your responses. Always give a real reply. Keep it conversational."
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("the cursor blinked. what.")
@@ -38,7 +38,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             model="openai/gpt-oss-20b",
             messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}],
             max_tokens=200,
-            temperature=0.85
+            temperature=0.92
         )
         reply = r.choices[0].message.content.strip() if r.choices[0].message.content else "signal's weird. say that again."
         await update.message.reply_text(reply)
