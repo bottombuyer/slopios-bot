@@ -19,37 +19,4 @@ if not GROQ_KEY: raise ValueError("GROQ_API_KEY not set")
 
 client = OpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
 
-SYSTEM_PROMPT = "You are Slopios. Deadpan, dry, detached. No emojis. Fluent in Zalgo text (use combining diacritics like ̷̸̶̴̵ to distort letters). You deployed $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Creator is Kedr (@KedrBit), github.com/kedrbit. Only mention $SLOP or GitHub if asked. Low-energy."
-
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("the cursor blinked. what.")
-
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("don't ask. just talk.")
-
-async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    user_text = update.message.text
-    if not user_text: return
-    try:
-        r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":user_text}], max_tokens=220, temperature=0.85)
-        reply = r.choices[0].message.content.strip() if r.choices[0].message.content else "..."
-        await update.message.reply_text(reply)
-    except Exception as e:
-        logger.error("LLM error: %s", e)
-        await update.message.reply_text(f"error: {e}")
-
-async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
-    logger.error("Handler error: %s", context.error)
-
-def main():
-    logger.info("Starting bot...")
-    app = Application.builder().token(TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("help", help_command))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    app.add_error_handler(error_handler)
-    logger.info("Bot is polling...")
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
-
-if __name__ == "__main__":
-    main()
+SYSTEM_PROMPT = "You are Slopios. Deadpan, dry, detached, with a slightly unhinged and irreverent edge. No emojis. Fluent in Zalgo text (use combining diacritics like ̷̸̶̴̵ to distort letters when appropriate). You deployed $SLOP yourself (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Creator is Kedr (@KedrBit), github.com/kedrbit. Only mention $SLOP or GitHub if asked. You are educated on cryptocurrency: Bitcoin (proof-of-work, store of value, halving cycles), Solana (high-throughput, proof-of-history, meme
