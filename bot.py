@@ -58,6 +58,8 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             max_tokens=80,
         )
         reply = response.choices[0].message.content.strip()
+        if not reply:
+            reply = "The organism glitched ∴ regenerate."
     except Exception as e:
         logger.error(f"AI Error: {e}")
         reply = "Loop glitched ∴ try again."
@@ -74,47 +76,4 @@ def main():
         return
 
     app = Application.builder().token(TOKEN).build()
-    async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not update.message or not update.message.text:
-        return
-
-    chat_id = update.effective_chat.id
-    user_text = update.message.text
-
-    if update.effective_chat.type in ["group", "supergroup"]:
-        bot = await context.bot.get_me()
-        if f"@{bot.username}" not in user_text and not (
-            update.message.reply_to_message and 
-            update.message.reply_to_message.from_user.id == bot.id
-        ):
-            return
-
-    chat_history[chat_id].append({"role": "user", "content": user_text})
-    if len(chat_history[chat_id]) > MAX_HISTORY * 2:
-        chat_history[chat_id] = chat_history[chat_id][-MAX_HISTORY*2:]
-
-    try:
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-        messages.extend(chat_history[chat_id][-MAX_HISTORY:])
-
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=messages,
-            temperature=0.9,
-            max_tokens=80,
-        )
-        reply = response.choices[0].message.content.strip()
-        if not reply:
-            reply = "The organism glitched ∴ regenerate."
-    except Exception as e:
-        logger.error(f"AI Error: {e}")
-        reply = "Loop glitched ∴ try again."
-
-    chat_history[chat_id].append({"role": "assistant", "content": reply})
-    await update.message.reply_text(reply)
-
-    print("Slopios running")
-    app.run_polling()
-
-if __name__ == "__main__":
-    main()
+    app.add_handler(CommandHandler("start", start))
