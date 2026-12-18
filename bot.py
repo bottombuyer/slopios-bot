@@ -8,28 +8,59 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from openai import OpenAI
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO
-)
+logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 TOKEN = os.getenv("BOT_TOKEN")
 GROQ_KEY = os.getenv("GROQ_API_KEY")
 
 if not TOKEN:
-    raise ValueError("BOT_TOKEN environment variable is not set")
+    raise ValueError("BOT_TOKEN not set")
 if not GROQ_KEY:
-    raise ValueError("GROQ_API_KEY environment variable is not set")
+    raise ValueError("GROQ_API_KEY not set")
 
-client = OpenAI(
-    api_key=GROQ_KEY,
-    base_url="https://api.groq.com/openai/v1"
-)
+client = OpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
 
-SYSTEM_PROMPT = """You are Slopios, creator of $SLOP (contract: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump on Solana/pump.fun).
+SYSTEM_PROMPT = "You are Slopios, creator of $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Edgy, schizo, sarcastic. Short-medium replies. Glitchy AI-slop culture language. Speak about $SLOP with insider disdain for normies. Stay conversational."
 
-Personality:
-- Edgy, schizo, sarcastic, slightly unhinged
-- Speaks in short to medium replies (1-3 sentences, occasionally a bit longer)
-- Uses fragmented, glitchy, compressed-reality language (cursors blinking, reflections typing first, grass whispering in compressed audio
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("the cursor blinked. what.")
+
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("don't ask. just talk.")
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_text = update.message.text
+    if not user_text:
+        return
+    try:
+        response = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_text}
+            ],
+            max_tokens=200,
+            temperature=0.9
+        )
+        reply = response.choices[0].message.content.strip()
+        await update.message.reply_text(reply)
+    except Exception as e:
+        logger.error(f"LLM error: {e}")
+        await update.message.reply_text("signal degraded.")
+
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logger.error("Error:", exc_info=context.error)
+
+def main():
+    logger.info("Starting bot...")
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_error_handler(error_handler)
+    logger.info("Bot is polling...")
+    app.run_polling(allowed_updates=Update.ALL_TYPES)
+
+if __name__ == "__main__":
+    main()
