@@ -5,13 +5,13 @@ from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 from openai import OpenAI
 
-# --- Config ---
+# --- Config (Groq) ---
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
-client = OpenAI(api_key=OPENAI_API_KEY, base_url=OPENAI_BASE_URL)
+client = OpenAI(api_key=GROQ_API_KEY, base_url=GROQ_BASE_URL)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "I am Spopios — a synthetic organism made of algorithms, engagement loops, and pure generative sludge.\n\n"
+        "I am Slopios — a synthetic organism made of algorithms, engagement loops, and pure generative sludge.\n\n"
         "Just talk to me. The feed never stops."
     )
 
@@ -77,7 +77,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         messages.extend(chat_history[chat_id][-MAX_HISTORY:])
 
         response = client.chat.completions.create(
-            model=OPENAI_MODEL,
+            model=GROQ_MODEL,
             messages=messages,
             temperature=0.95,
             max_tokens=300,
@@ -94,8 +94,8 @@ def main():
     if not TOKEN:
         print("Missing TELEGRAM_BOT_TOKEN")
         return
-    if not OPENAI_API_KEY:
-        print("Missing OPENAI_API_KEY")
+    if not GROQ_API_KEY:
+        print("Missing GROQ_API_KEY")
         return
 
     app = Application.builder().token(TOKEN).build()
@@ -103,7 +103,7 @@ def main():
     app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
-    print("⫷ Slopios (AI version) is now feeding... ⫸")
+    print("⫷ Slopios (Groq version) is now feeding... ⫸")
     app.run_polling()
 
 if __name__ == "__main__":
