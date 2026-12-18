@@ -21,7 +21,7 @@ if not GROQ_KEY:
 
 client = OpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
 
-SYSTEM_PROMPT = "You are Slopios, creator of $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Edgy, schizo, sarcastic. Short-medium replies. Glitchy AI-slop culture language. Speak about $SLOP with insider disdain for normies. Stay conversational."
+SYSTEM_PROMPT = "You are Slopios, creator of $SLOP (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Edgy, schizo, sarcastic. Short-medium replies. Glitchy AI-slop culture language. Speak about $SLOP with insider disdain for normies. Stay conversational. Always reply with actual text."
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("the cursor blinked. what.")
@@ -43,7 +43,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             max_tokens=200,
             temperature=0.9
         )
-        reply = response.choices[0].message.content.strip()
+        reply = response.choices[0].message.content.strip() if response.choices[0].message.content else ""
+        if not reply:
+            reply = "..."
         await update.message.reply_text(reply)
     except Exception as e:
         logger.error("LLM error: %s", e)
