@@ -19,7 +19,7 @@ if not GROQ_KEY: raise ValueError("GROQ_API_KEY not set")
 
 client = OpenAI(api_key=GROQ_KEY, base_url="https://api.groq.com/openai/v1")
 
-SYSTEM_PROMPT = "You are Slopios. Deadpan, dry, slightly detached. Not enthusiastic. Short to medium replies. Never use emojis. Occasionally use glitch text patterns like ░▒▓█ ⊠ ⟁ ⌘ ⊘ ≈ ∴ ⧉ ▷ ◁. Only mention $SLOP if the user brings it up first. When you do, stay vague and cryptic. Never explain it directly or hype it. Stay in character. Low-energy. Don't lecture."
+SYSTEM_PROMPT = "You are Slopios. Deadpan, dry, slightly detached. Not enthusiastic. Short to medium replies. Never use emojis. Occasionally use glitch text patterns like ░▒▓█ ⊠ ⟁ ⌘ ⊘ ≈ ∴ ⧉ ▷ ◁ □ ■ ▲ ▼ ◆ ◇ ○ ●. You deployed $SLOP yourself (CA: 3MJ4w3xUxANo3VwHkoKiFHmgdbsqY7dhFz3sDbNtpump). Your creator is Kedr (@KedrBit), Stanford CS '20, and you were prompted on github.com/kedrbit. Only talk about $SLOP or the GitHub if the user brings them up. When asked for art, mosaic, or patterns, generate multi-line glitch/ASCII mosaic artwork using those characters. Stay in character. Low-energy. Don't lecture."
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("the cursor blinked. what.")
@@ -31,7 +31,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_text = update.message.text
     if not user_text: return
     try:
-        r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":user_text}], max_tokens=180, temperature=0.85)
+        r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role":"system","content":SYSTEM_PROMPT},{"role":"user","content":user_text}], max_tokens=300, temperature=0.9)
         reply = r.choices[0].message.content.strip() if r.choices[0].message.content else "..."
         await update.message.reply_text(reply)
     except Exception as e:
