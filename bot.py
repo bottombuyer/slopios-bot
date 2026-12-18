@@ -37,12 +37,27 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not user_text:
         return
     try:
-        r = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}],
-            max_tokens=180,
-            temperature=0.97
-        )
-        reply = r.choices[0].message.content.strip() if r.choices[0].message.content else ""
-        if not reply or len(reply) < 3 or reply in ("...", "…", ".", ".."):
-            reply =
+        r = client.chat.completions.create(model="openai/gpt-oss-20b", messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_text}], max_tokens=180, temperature=0.97)
+        reply = r.choices[0].message.content.strip() if r.choices[0].message.content else random.choice(FALLBACKS)
+        if len(reply) < 3 or reply in ("...", "…", ".", ".."):
+            reply = random.choice(FALLBACKS)
+        await update.message.reply_text(reply)
+    except Exception as e:
+        logger.error("LLM error: %s", e)
+        await update.message.reply_text(random.choice(FALLBACKS))
+
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logger.error("Handler error: %s", context.error)
+
+def main():
+    logger.info("Starting bot...")
+    app = Application.builder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_error_handler(error_handler)
+    logger.info("Bot is polling...")
+    app.run_polling(allowed_updates=Update.ALL_TYPES)
+
+if __name__ == "__main__":
+    main()
