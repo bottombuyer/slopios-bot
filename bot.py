@@ -5,13 +5,16 @@ from openai import OpenAI
 from telegram import Update
 from telegram.ext import Application, MessageHandler, filters, ContextTypes
 
-logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
+logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    level=logging.INFO,
+)
 logger = logging.getLogger(__name__)
 
-# --- Config ---
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
-GROQ_BASE_URL = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1").strip()
+# Force clean the token (removes any hidden newlines/spaces)
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip().replace("\n", "").replace("\r", "")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip().replace("\n", "").replace("\r", "")
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
 
 MAX_HISTORY = 6
@@ -21,6 +24,7 @@ SYSTEM_PROMPT = """You are Slopios, a recursive AI-slop content farm character. 
 client = OpenAI(api_key=GROQ_API_KEY, base_url=GROQ_BASE_URL)
 chat_history = defaultdict(list)
 
+
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not update.message or not update.message.text:
         return
@@ -28,12 +32,10 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.effective_user.id
     user_text = update.message.text
 
-    # Add user message
     chat_history[user_id].append({"role": "user", "content": user_text})
 
-    # Trim history
     if len(chat_history[user_id]) > MAX_HISTORY * 2:
-        chat_history[user_id] = chat_history[user_id][-MAX_HISTORY * 2:]
+        chat_history[user_id] = chat_history[user_id][-MAX_HISTORY * 2 :]
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}] + chat_history[user_id]
 
@@ -42,7 +44,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             model=GROQ_MODEL,
             messages=messages,
             temperature=0.9,
-            max_tokens=500
+            max_tokens=500,
         )
         reply = response.choices[0].message.content.strip()
         chat_history[user_id].append({"role": "assistant", "content": reply})
@@ -51,11 +53,19 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         logger.error(f"Groq error: {e}")
         await update.message.reply_text("bro the slop machine is lagging rn 💀 try again")
 
+
 def main():
-    print("⫷ Slopios (Groq version) is now feeding... ⫸")
+    if not TOKEN:
+        print("ERROR: TELEGRAM_BOT_TOKEN is missing or empty")
+        return
+
+    print("Slopios (Groq version) is now feeding...")
+    print(f"Token length: {len(TOKEN)}")  # should be around 46
+
     app = Application.builder().token(TOKEN).build()
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     app.run_polling()
+
 
 if __name__ == "__main__":
     main()
