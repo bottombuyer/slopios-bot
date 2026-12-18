@@ -47,7 +47,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(reply)
     except Exception as e:
         logger.error("LLM error: %s", e)
-        await update.message.reply_text("signal degraded.")
+        await update.message.reply_text(f"error: {e}")
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
     logger.error("Handler error: %s", context.error)
