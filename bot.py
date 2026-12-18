@@ -1,29 +1,43 @@
-Create a minimal, production-ready Telegram bot for Railway.
+import logging
+import os
+from telegram import Update
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
-Requirements:
-- Use the latest python-telegram-bot library (v21+)
-- The bot must stay alive using polling (not webhook)
-- Load the bot token from the environment variable BOT_TOKEN
-- Include proper logging so Railway deploy logs show what’s happening
-- Handle basic commands: /start and /help
-- Echo any text message the user sends (for easy testing)
-- Gracefully handle errors so the process doesn’t crash silently
-- Must work as a Railway worker (Procfile: worker: python bot.py)
+# Configure logging
+logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    level=logging.INFO
+)
+logger = logging.getLogger(__name__)
 
-Please generate these three files:
+# Load token
+TOKEN = os.getenv("BOT_TOKEN")
+if not TOKEN:
+    raise ValueError("BOT_TOKEN environment variable is not set")
 
-1. bot.py
-   - Full working code
-   - Logging configured at the top
-   - Clear startup message
-   - Token check that fails fast with a clear error if missing
-   - Application builder + run_polling()
-   - Error handler
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Hello! Bot is online and working.")
 
-2. requirements.txt
-   - Only the necessary packages with recent versions
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Send me any message and I'll echo it back.")
 
-3. Procfile
-   - Exactly: worker: python bot.py
+async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(update.message.text)
 
-Make the code clean, well-commented, and ready to deploy
+async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
+    logger.error("Exception while handling an update:", exc_info=context.error)
+
+def main():
+    logger.info("Starting bot...")
+    application = Application.builder().token(TOKEN).build()
+
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("help", help_command))
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, echo))
+    application.add_error_handler(error_handler)
+
+    logger.info("Bot is polling...")
+    application.run_polling(allowed_updates=Update.ALL_TYPES)
+
+if __name__ == "__main__":
+    main()
